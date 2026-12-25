@@ -1,0 +1,35 @@
+name: Cage iOS
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Lee-xeo/Claude-Cage
+          ref: f0f94ac8d3449430d345106cac16801f51f99bec
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: |
+          CAGE_APP_ID=org.localbuild.cage.x824705 bash mobile/build.sh ios
+          mkdir Payload
+          app=$(find mobile/.build/ios/products -name CageMobile.app -type d | head -1)
+          test -f "$app/CageMobile"
+          cp -R "$app" Payload/
+          plutil -lint Payload/CageMobile.app/Info.plist
+          zip -qry Cage.ipa Payload
+          shasum -a 256 Cage.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cage-iOS
+          path: Cage.ipa
+          retention-days: 3
